@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "snake-game",
+  "account_id": "31927393f1f01eac72376e62d3657e0a",
+  "compatibility_date": "2026-12-17",
+  "send_metrics": false,
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "feastables.com.ge", "custom_domain": true }],
+  // Only files and no code, which Cloudflare serves for free and without a limit.
+  "assets": { "directory": "public" }
+}

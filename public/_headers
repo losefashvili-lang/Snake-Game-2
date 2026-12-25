@@ -1,0 +1,4 @@
+# What the page may load: its own files and the leaderboard, and nothing inline.
+# serve.mjs reads the policy here too.
+/*
+  Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' https://scores.feastables.com.ge; connect-src https://scores.feastables.com.ge; frame-src https://scores.feastables.com.ge

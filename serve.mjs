@@ -9,8 +9,11 @@ import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 
+const SITE = path.join(import.meta.dirname, 'public'); // what is online as well
+const find = (file, pattern) => pattern.exec(readFileSync(path.join(SITE, file), 'utf8'))[1];
 // The live leaderboard's address, from the script tag of the game's page.
-const [, LIVE] = /src="([^"]+)\/v1\/sdk\.js"/.exec(readFileSync(path.join(import.meta.dirname, 'index.html'), 'utf8'));
+const LIVE = find('index.html', /src="([^"]+)\/v1\/sdk\.js"/);
+const POLICY = find('_headers', /^ *Content-Security-Policy: (.+)$/m);
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -20,23 +23,17 @@ const TYPES = {
 };
 
 export async function serve({ port, service = LIVE }) {
-  // As strict as it can be: the game's own files, the leaderboard, and nothing inline.
-  const policy = [
-    "default-src 'none'", "img-src 'self'", "style-src 'self'", "font-src 'self'",
-    `script-src 'self' ${service}`, `connect-src ${service}`, `frame-src ${service}`,
-  ].join('; ');
-
+  const pointed = (text) => text.replaceAll(LIVE, () => service);
   const server = http.createServer(async (request, response) => {
     let { pathname } = new URL(request.url, 'http://localhost');
     if (pathname === '/') pathname = '/index.html';
-    if (pathname === '/favicon.ico') return response.writeHead(204).end();
     const type = TYPES[path.extname(pathname)];
     try {
-      let body = await readFile(path.join(import.meta.dirname, pathname));
+      let body = await readFile(path.join(SITE, pathname));
       const headers = { 'Content-Type': type ?? 'application/octet-stream', 'Cache-Control': 'no-cache' };
       if (pathname === '/index.html') {
-        body = String(body).replaceAll(LIVE, () => service);
-        headers['Content-Security-Policy'] = policy;
+        body = pointed(String(body));
+        headers['Content-Security-Policy'] = pointed(POLICY);
       }
       response.writeHead(200, headers).end(body);
     } catch {

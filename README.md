@@ -3,13 +3,14 @@
 A Snake game in plain HTML, CSS and JavaScript, in Georgian. Players, scores and
 prizes live in a leaderboard service, which has a repo of its own:
 [`pluggable-leaderboard`][service]. The game reaches it through one script tag at
-the end of `index.html`.
+the end of `public/index.html`.
 
 | Where | What |
 | --- | --- |
-| `index.html`, `styles.css`, `assets/` | the page |
-| `js/game.js` | the engine, with the rules and their version |
-| `js/app.js`, `js/audio.js` | menus and keys, sound |
+| `public/` | the game, and all that goes online |
+| `public/js/game.js` | the engine, with the rules and their version |
+| `public/js/app.js`, `public/js/audio.js` | menus and keys, sound |
+| `wrangler.jsonc` | where it goes online |
 | `serve.mjs` | the local server |
 | `test/` | the tests, most of them in a real browser |
 
@@ -50,10 +51,24 @@ tests asks for 3. A fourth run within the same minute can fail for that reason.
 
 ## Put it online
 
-The game has no site yet. It is a folder of static files, `index.html`,
-`styles.css`, `js/` and `assets/`, so any web host can serve it, and the
-leaderboard needs no change for a new address. **Never put it on the
-leaderboard's own hostname:** its scripts could then act as a signed-in admin.
+The game is at <https://feastables.com.ge>, on the owner's Cloudflare account next
+to the leaderboard. This puts a new version there:
+
+```bash
+read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN
+npm run deploy
+```
+
+Paste the Cloudflare token called Deploy at the first line. It does not show. It
+is the same one that the service needs, and `HANDOVER.md` in its repo says who
+makes it. Commit first, so that what is online can be found again. Players get
+the new version when they load the page.
+
+Everything in `public/` goes online, and nothing else. `public/_headers` says what
+the page may load, there and with `npm start`.
+
+**Never put the game on the leaderboard's own hostname:** its scripts could then
+act as a signed-in admin.
 
 ## Change the rules
 
@@ -69,14 +84,14 @@ Not sure whether a change to the engine touched the rules? Record its runs again
 in the service's repo, under the version that is there now:
 
 ```bash
-node games/snake/record.mjs ../snake-game/js/game.js snake-1
+node games/snake/record.mjs ../snake-game/public/js/game.js snake-1
 ```
 
 If that changes the file it writes, the rules did change.
 
 The steps:
 
-1. **Here:** change `js/game.js`, and give `RULES` a new name such as `snake-2`.
+1. **Here:** change `public/js/game.js`, and give `RULES` a new name such as `snake-2`.
    Do not put it live yet. The browser tests fail until the service knows the new
    version.
 2. **In the service's repo:** add the new version next to the old one, and point
@@ -84,9 +99,9 @@ The steps:
    against that service on this computer. Then deploy it, but only once somebody
    has played this week: a week keeps the rules of its first run, and the game
    that is live still has the old ones.
-3. **Right after the cutoff,** Sunday 24:00 in Tbilisi, put the new game live.
-   The new week has the new rules. Until the new game is there, players are told
-   that their page is old, and their runs do not count.
+3. **Right after the cutoff,** Sunday 24:00 in Tbilisi, put the new game live
+   with `npm run deploy`. The new week has the new rules. Until the new game is
+   there, players are told that their page is old, and their runs do not count.
 4. **In the service's repo:** record runs of the engine that went live, and keep
    them as tests. They show when the game and the service no longer agree.
 
