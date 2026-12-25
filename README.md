@@ -10,7 +10,6 @@ the end of `index.html`.
 | `index.html`, `styles.css`, `assets/` | the page |
 | `js/game.js` | the engine, with the rules and their version |
 | `js/app.js`, `js/audio.js` | menus and keys, sound |
-| `shopify-build/` | the copy for the Shopify store, made by a script |
 | `serve.mjs` | the local server |
 | `test/` | the tests, most of them in a real browser |
 
@@ -47,19 +46,14 @@ The browser tests play against a service that runs on this computer, so start
 internet, because starting a run asks Cloudflare whether a person is there.
 
 The service takes 10 new guests a minute from one address, and a full run of the
-tests makes 5. A third run within the same minute can fail for that reason.
+tests asks for 3. A fourth run within the same minute can fail for that reason.
 
-## The two copies
+## Put it online
 
-The store gets its own copy of the game, in `shopify-build/`. After any change
-to the game, make it again:
-
-```bash
-npm run build
-```
-
-Never edit the copy by hand. A test compares it with the game, so it fails if the
-build was forgotten. `SHOPIFY_SETUP.md` says how the files get to the store.
+The game has no site yet. It is a folder of static files, `index.html`,
+`styles.css`, `js/` and `assets/`, so any web host can serve it, and the
+leaderboard needs no change for a new address. **Never put it on the
+leaderboard's own hostname:** its scripts could then act as a signed-in admin.
 
 ## Change the rules
 
@@ -82,9 +76,9 @@ If that changes the file it writes, the rules did change.
 
 The steps:
 
-1. **Here:** change `js/game.js`, give `RULES` a new name such as `snake-2`, and
-   run `npm run build`. Do not put it live yet. The browser tests fail until the
-   service knows the new version.
+1. **Here:** change `js/game.js`, and give `RULES` a new name such as `snake-2`.
+   Do not put it live yet. The browser tests fail until the service knows the new
+   version.
 2. **In the service's repo:** add the new version next to the old one, and point
    the game's `rules` at it. Record runs of the new engine, and run the tests here
    against that service on this computer. Then deploy it, but only once somebody

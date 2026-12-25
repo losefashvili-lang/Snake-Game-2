@@ -6,7 +6,6 @@
     "node": ">=22.19"
   },
   "scripts": {
-    "build": "node shopify-build/build.mjs",
     "start": "node serve.mjs",
     "test": "vitest run"
   },

@@ -2,7 +2,6 @@
 // test file. The leaderboard is one that runs on this computer:
 //
 //   SERVICE=http://127.0.0.1:8787 BROWSER=brave npm test
-import path from 'node:path';
 import { chromium } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, expect } from 'vitest';
 import { serve } from '../../../serve.mjs';
@@ -17,7 +16,6 @@ const choice = process.env.BROWSER ?? 'chrome';
 // On 127.0.0.1, and the game on localhost: to a browser these are two different
 // sites, as in real life.
 const service = new URL(process.env.SERVICE ?? 'http://127.0.0.1:8787').origin;
-const SHOPIFY = path.join(import.meta.dirname, '../../../shopify-build');
 
 let browser;
 let site;
@@ -59,11 +57,6 @@ export async function open(address, { prepare, ...options } = {}) {
   visitor.setDefaultTimeout(10_000);
   visitor.on('console', (message) => { if (message.type() === 'error') complaints.push(message.text()); });
   visitor.on('weberror', (error) => complaints.push(String(error.error())));
-  // Shopify's servers, played by the files that are meant to be uploaded there.
-  await visitor.route('https://cdn.shopify.com/**', async (route) => {
-    const file = path.join(SHOPIFY, path.basename(new URL(route.request().url()).pathname));
-    await route.fulfill({ path: file, headers: { 'Access-Control-Allow-Origin': '*' } });
-  });
   await prepare?.(visitor);
   const page = await visitor.newPage();
   await page.goto(site.origin + address);
@@ -77,9 +70,6 @@ export const openSnake = (address = '/', prepare) => open(address, {
     await prepare?.(visitor);
   },
 });
-
-// The game in a page that stands in for the store.
-export const gameIn = async (page) => (await page.waitForSelector('iframe')).contentFrame();
 
 // For a test in which the page is right to complain: forgets the complaints
 // that match, and fails if there are none.

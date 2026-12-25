@@ -1,6 +1,6 @@
 // The game, played with the keyboard in the browser, in real time.
 import { expect, test } from 'vitest';
-import { dialog, expectComplaint, gameIn, giveName, openSnake, reads } from './support/browser.js';
+import { dialog, expectComplaint, giveName, openSnake, reads } from './support/browser.js';
 import { eatAndCrash } from './support/player.js';
 
 // Every player here is a guest, and Snake has prizes.
@@ -8,16 +8,16 @@ const GUEST = 'პრიზისთვის შემდეგ თამაშ
 const START = '**/v1/runs';
 const RULES = /RULES = 'snake-\d+'/; // in the engine
 
-// Plays to the end and gives the score. `game` is the page or the frame that Snake is in.
-async function playToTheEnd(game, bars) {
-  await expect.poll(() => game.evaluate(() => window.caughtGame.state)).toBe('running');
-  return game.evaluate(eatAndCrash, bars);
+// Plays to the end and gives the score.
+async function playToTheEnd(page, bars) {
+  await expect.poll(() => page.evaluate(() => window.caughtGame.state)).toBe('running');
+  return page.evaluate(eatAndCrash, bars);
 }
 
 // The same, and gives the service's reply too.
-async function playAndSubmit(page, game, bars) {
+async function playAndSubmit(page, bars) {
   const reply = page.waitForResponse('**/v1/runs/submit', { timeout: 30_000 });
-  const score = await playToTheEnd(game, bars);
+  const score = await playToTheEnd(page, bars);
   return { score, result: await (await reply).json() };
 }
 
@@ -33,7 +33,7 @@ test('a run played in the page comes back verified', { timeout: 60_000 }, async 
   expect(await dialog(page).getByRole('textbox').inputValue()).toBe('Wasd P');
   await page.keyboard.press('Enter');
 
-  const first = await playAndSubmit(page, page, 3);
+  const first = await playAndSubmit(page, 3);
   expect(first.score).toBeGreaterThanOrEqual(45);
   expect(first.result).toMatchObject({ verdict: 'verified', score: first.score, isBest: true });
   await reads(page, '#go-message', `შენი საუკეთესო ამ კვირაში: #${first.result.place} დაფაზე. ${GUEST}`);
@@ -44,29 +44,12 @@ test('a run played in the page comes back verified', { timeout: 60_000 }, async 
   await reads(page, '#hud-record', String(first.score));
 
   await page.click('#btn-play-again');
-  const second = await playAndSubmit(page, page, 1);
+  const second = await playAndSubmit(page, 1);
   expect(second.result).toMatchObject({ verdict: 'verified', score: second.score });
 
   // Nothing is left of the list of players that Snake kept.
   expect(await page.evaluate(() => Object.keys(localStorage).sort()))
     .toEqual(['feastables_snake_difficulty_v1', 'lb:best:snake', 'lb:board:snake', 'lb:player']);
-});
-
-test.each([
-  ['made by its script', 'embed-test2.html'],
-  ['written in the page', 'embed-test.html'],
-])('so does one in Shopify’s srcdoc iframe, %s', { timeout: 60_000 }, async (_, file) => {
-  const page = await openSnake(`/shopify-build/${file}`);
-  const frame = await gameIn(page);
-  await frame.waitForFunction(() => window.caughtGame);
-
-  await frame.click('#btn-start-game');
-  await giveName(frame, 'ნინო');
-  const { score, result } = await playAndSubmit(page, frame, 2);
-
-  expect(result).toMatchObject({ verdict: 'verified', score });
-  await reads(frame, '#go-message', `შენი საუკეთესო ამ კვირაში: #${result.place} დაფაზე. ${GUEST}`);
-  expect(await frame.locator('lb-board .wide .mine').isVisible()).toBe(true);
 });
 
 test('an engine with old rules says so itself, and the player is told to reload', async () => {

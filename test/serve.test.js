@@ -4,7 +4,6 @@ import { serve } from '../serve.mjs';
 
 const LIVE = 'https://scores.feastables.com.ge';
 const LOCAL = 'http://localhost:8787';
-const PAGES = ['/', '/index.html', '/shopify-build/snake-game.html', '/shopify-build/embed-test.html', '/shopify-build/snake-game-embed.js'];
 
 const sites = [];
 // Starts a server, and gives the function that asks it for a file.
@@ -15,7 +14,7 @@ async function start(options) {
 }
 afterEach(() => sites.splice(0).forEach((site) => site.close()));
 
-test.each(PAGES)('%s asks the live leaderboard, unless the server is told of another', async (page) => {
+test.each(['/', '/index.html'])('%s asks the live leaderboard, unless the server is told of another', async (page) => {
   const fromLive = await start();
   const live = await (await fromLive(page)).text();
   expect(live).toContain(`${LIVE}/v1/sdk.js`);
@@ -35,10 +34,10 @@ test('the game’s own page allows its own files and the leaderboard, and nothin
 
 test('files come with their type, and what is not there is a 404', async () => {
   const get = await start();
-  const types = await Promise.all(['/', '/js/game.js', '/styles.css', '/assets/sprites/milk.png', '/shopify-build/snake-game-font.woff2']
+  const types = await Promise.all(['/', '/js/game.js', '/styles.css', '/assets/sprites/milk.png', '/assets/fonts/SS-GEO-HAKUNA-Regular.otf']
     .map(async (path) => (await get(path)).headers.get('Content-Type')));
   expect(types).toEqual([
-    'text/html; charset=utf-8', 'text/javascript; charset=utf-8', 'text/css; charset=utf-8', 'image/png', 'font/woff2',
+    'text/html; charset=utf-8', 'text/javascript; charset=utf-8', 'text/css; charset=utf-8', 'image/png', 'font/otf',
   ]);
   expect((await get('/nothing.js')).status).toBe(404);
   expect((await get('/js')).status).toBe(404);

@@ -17,12 +17,10 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
   '.otf': 'font/otf',
-  '.woff2': 'font/woff2',
 };
 
 export async function serve({ port, service = LIVE }) {
-  // For the game's own page, as strict as it can be: its own files, the leaderboard,
-  // and nothing inline. The pages that stand in for the store have none.
+  // As strict as it can be: the game's own files, the leaderboard, and nothing inline.
   const policy = [
     "default-src 'none'", "img-src 'self'", "style-src 'self'", "font-src 'self'",
     `script-src 'self' ${service}`, `connect-src ${service}`, `frame-src ${service}`,
@@ -35,9 +33,11 @@ export async function serve({ port, service = LIVE }) {
     const type = TYPES[path.extname(pathname)];
     try {
       let body = await readFile(path.join(import.meta.dirname, pathname));
-      if (/\.(html|js)$/.test(pathname)) body = String(body).replaceAll(LIVE, () => service);
       const headers = { 'Content-Type': type ?? 'application/octet-stream', 'Cache-Control': 'no-cache' };
-      if (pathname === '/index.html') headers['Content-Security-Policy'] = policy;
+      if (pathname === '/index.html') {
+        body = String(body).replaceAll(LIVE, () => service);
+        headers['Content-Security-Policy'] = policy;
+      }
       response.writeHead(200, headers).end(body);
     } catch {
       response.writeHead(404).end();
