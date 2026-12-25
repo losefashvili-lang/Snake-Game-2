@@ -6,7 +6,10 @@
   "send_metrics": false,
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "feastables.com.ge", "custom_domain": true }],
+  // In front of the address's DNS record, which still leads to the registrar and which
+  // this needs: without any record the game is offline. A Custom Domain would make its
+  // own, but Cloudflare refuses that as long as this one is there.
+  "routes": [{ "pattern": "feastables.com.ge/*", "zone_name": "feastables.com.ge" }],
   // Only files and no code, which Cloudflare serves for free and without a limit.
   "assets": { "directory": "public" }
 }
