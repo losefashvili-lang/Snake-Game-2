@@ -1,0 +1,17 @@
+{
+  "name": "snake-game",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "build": "node shopify-build/build.mjs",
+    "start": "node serve.mjs",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "vitest": "^5.1.2"
+  }
+}

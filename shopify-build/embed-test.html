@@ -1,0 +1,176 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>embed test</title></head><body style="margin:0;padding:24px;font-family:sans-serif;background:#fff"><h1>Store page test</h1><div class="snake-game-embed" style="width:100%;max-width:640px;margin:0 auto;">
+<iframe id="snake-game-frame" title="Feastables შოკოლადის გველი" allow="autoplay; fullscreen" style="display:block;width:100%;height:900px;border:0;border-radius:16px;overflow:hidden;background:#c8e8f9;" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;ka&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot; /&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no&quot; /&gt;
+  &lt;title&gt;FEASTABLES — შოკოლადის გველი&lt;/title&gt;
+  &lt;link rel=&quot;preload&quot; href=&quot;https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game-font.woff2?v=1797252295&quot; as=&quot;font&quot; type=&quot;font/woff2&quot; crossorigin /&gt;
+  &lt;link rel=&quot;stylesheet&quot; href=&quot;https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game.css?v=1797252295&quot; /&gt;
+  &lt;style&gt;.canvas-wrapper,.dpad-section{touch-action:none;} html,body{overflow:hidden;}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;arcade-shell&quot;&gt;
+    &lt;!-- Top HUD --&gt;
+    &lt;header class=&quot;hud-bar&quot;&gt;
+      &lt;div class=&quot;hud-player&quot;&gt;
+        &lt;button id=&quot;btn-player&quot; class=&quot;player-pill&quot; type=&quot;button&quot; title=&quot;შენი მოთამაშე&quot;&gt;
+          &lt;span class=&quot;player-avatar&quot; aria-hidden=&quot;true&quot;&gt;🍫&lt;/span&gt;
+          &lt;span id=&quot;hud-player-name&quot; class=&quot;player-name&quot;&gt;მოთამაშე&lt;/span&gt;
+        &lt;/button&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;hud-scores&quot;&gt;
+        &lt;div class=&quot;score-box&quot;&gt;
+          &lt;span class=&quot;score-label&quot;&gt;ქულა&lt;/span&gt;
+          &lt;span id=&quot;hud-score&quot; class=&quot;score-value&quot;&gt;0&lt;/span&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;score-box score-box-record&quot;&gt;
+          &lt;span class=&quot;score-label&quot;&gt;რეკორდი&lt;/span&gt;
+          &lt;span id=&quot;hud-record&quot; class=&quot;score-value&quot;&gt;0&lt;/span&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;hud-actions&quot;&gt;
+        &lt;button id=&quot;btn-pause&quot; class=&quot;retro-icon-btn&quot; type=&quot;button&quot; title=&quot;პაუზა&quot; aria-label=&quot;პაუზა&quot; disabled&gt;⏸&lt;/button&gt;
+        &lt;button id=&quot;btn-sfx&quot; class=&quot;retro-icon-btn active&quot; type=&quot;button&quot; title=&quot;ხმა&quot; aria-label=&quot;ხმა&quot;&gt;🔊&lt;/button&gt;
+        &lt;button id=&quot;btn-music&quot; class=&quot;retro-icon-btn&quot; type=&quot;button&quot; title=&quot;მუსიკა&quot; aria-label=&quot;მუსიკა&quot;&gt;🎵&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/header&gt;
+
+    &lt;!-- Main Game Arena --&gt;
+    &lt;main class=&quot;arena-section&quot;&gt;
+      &lt;div class=&quot;arena-frame&quot;&gt;
+        &lt;div class=&quot;canvas-wrapper&quot; id=&quot;canvas-wrapper&quot;&gt;
+          &lt;canvas id=&quot;game-canvas&quot; aria-label=&quot;შოკოლადის გველი&quot;&gt;&lt;/canvas&gt;
+
+          &lt;!-- Start / Menu Overlay --&gt;
+          &lt;div id=&quot;overlay-start&quot; class=&quot;game-overlay visible&quot;&gt;
+            &lt;div class=&quot;overlay-card start-card&quot;&gt;
+              &lt;div class=&quot;brand-badge&quot;&gt;32-BIT ARCADE&lt;/div&gt;
+              &lt;h1 class=&quot;game-title&quot;&gt;შოკოლადის გველი&lt;/h1&gt;
+
+              &lt;div class=&quot;flavor-showcase&quot; aria-label=&quot;Feastables შოკოლადის ფილები&quot;&gt;
+                &lt;img src=&quot;https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game-milk.png?v=1797252295&quot; alt=&quot;რძიანი შოკოლადი&quot; title=&quot;რძიანი შოკოლადი&quot; /&gt;
+                &lt;img src=&quot;https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game-peanut.png?v=1797252295&quot; alt=&quot;არაქისის კარაქი&quot; title=&quot;არაქისის კარაქი&quot; /&gt;
+                &lt;img src=&quot;https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game-white.png?v=1797252295&quot; alt=&quot;თეთრი შოკოლადი&quot; title=&quot;თეთრი შოკოლადი&quot; /&gt;
+                &lt;img src=&quot;https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game-crunch.png?v=1797252295&quot; alt=&quot;ხრაშუნა რძიანი&quot; title=&quot;ხრაშუნა რძიანი&quot; /&gt;
+              &lt;/div&gt;
+
+              &lt;!-- Difficulty Selector --&gt;
+              &lt;div class=&quot;difficulty-box&quot;&gt;
+                &lt;span class=&quot;field-label&quot;&gt;სირთულე&lt;/span&gt;
+                &lt;div class=&quot;difficulty-group&quot; role=&quot;radiogroup&quot; aria-label=&quot;სირთულე&quot;&gt;
+                  &lt;button type=&quot;button&quot; class=&quot;diff-btn&quot; data-diff=&quot;easy&quot;&gt;მარტივი &lt;span class=&quot;diff-pts&quot;&gt;+5&lt;/span&gt;&lt;/button&gt;
+                  &lt;button type=&quot;button&quot; class=&quot;diff-btn active&quot; data-diff=&quot;medium&quot;&gt;საშუალო &lt;span class=&quot;diff-pts&quot;&gt;+10&lt;/span&gt;&lt;/button&gt;
+                  &lt;button type=&quot;button&quot; class=&quot;diff-btn&quot; data-diff=&quot;hard&quot;&gt;რთული &lt;span class=&quot;diff-pts&quot;&gt;+15&lt;/span&gt;&lt;/button&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+
+              &lt;!-- Primary Actions --&gt;
+              &lt;div class=&quot;overlay-btn-stack&quot;&gt;
+                &lt;button id=&quot;btn-start-game&quot; class=&quot;retro-btn retro-btn-primary&quot; type=&quot;button&quot;&gt;
+                  თამაშის დაწყება
+                &lt;/button&gt;
+              &lt;/div&gt;
+
+              &lt;p class=&quot;controls-hint&quot;&gt;მართვა: ისრები / WASD ან სვაიპი&lt;/p&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;!-- Pause Overlay --&gt;
+          &lt;div id=&quot;overlay-pause&quot; class=&quot;game-overlay&quot;&gt;
+            &lt;div class=&quot;overlay-card compact-card&quot;&gt;
+              &lt;h2 class=&quot;overlay-title&quot;&gt;პაუზა&lt;/h2&gt;
+              &lt;div class=&quot;overlay-btn-stack&quot;&gt;
+                &lt;button id=&quot;btn-resume&quot; class=&quot;retro-btn retro-btn-primary&quot; type=&quot;button&quot;&gt;გაგრძელება&lt;/button&gt;
+                &lt;button id=&quot;btn-pause-restart&quot; class=&quot;retro-btn retro-btn-secondary&quot; type=&quot;button&quot;&gt;თავიდან თამაში&lt;/button&gt;
+                &lt;button id=&quot;btn-pause-menu&quot; class=&quot;retro-btn retro-btn-ghost&quot; type=&quot;button&quot;&gt;მთავარი მენიუ&lt;/button&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;!-- Game Over (წაგება) Overlay --&gt;
+          &lt;div id=&quot;overlay-gameover&quot; class=&quot;game-overlay&quot;&gt;
+            &lt;div class=&quot;overlay-card gameover-card&quot;&gt;
+              &lt;div id=&quot;new-record-badge&quot; class=&quot;new-record-badge hidden&quot;&gt;★ ახალი რეკორდი! ★&lt;/div&gt;
+              &lt;h2 id=&quot;gameover-title&quot; class=&quot;overlay-title gameover-title&quot;&gt;წაგება&lt;/h2&gt;
+
+              &lt;div class=&quot;result-grid&quot;&gt;
+                &lt;div class=&quot;result-item&quot;&gt;
+                  &lt;span class=&quot;result-label&quot;&gt;ქულა&lt;/span&gt;
+                  &lt;span id=&quot;go-score&quot; class=&quot;result-val&quot;&gt;0&lt;/span&gt;
+                &lt;/div&gt;
+                &lt;div class=&quot;result-item&quot;&gt;
+                  &lt;span class=&quot;result-label&quot;&gt;ფილები&lt;/span&gt;
+                  &lt;span id=&quot;go-bars&quot; class=&quot;result-val&quot;&gt;0&lt;/span&gt;
+                &lt;/div&gt;
+                &lt;div class=&quot;result-item&quot;&gt;
+                  &lt;span class=&quot;result-label&quot;&gt;რეკორდი&lt;/span&gt;
+                  &lt;span id=&quot;go-best&quot; class=&quot;result-val&quot;&gt;0&lt;/span&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+              &lt;p id=&quot;go-message&quot; class=&quot;result-message&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+
+              &lt;div class=&quot;overlay-btn-stack&quot;&gt;
+                &lt;button id=&quot;btn-play-again&quot; class=&quot;retro-btn retro-btn-primary&quot; type=&quot;button&quot;&gt;თავიდან თამაში&lt;/button&gt;
+                &lt;button id=&quot;btn-go-menu&quot; class=&quot;retro-btn retro-btn-ghost&quot; type=&quot;button&quot;&gt;მთავარი მენიუ&lt;/button&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;!-- Current Flavor Status Bar --&gt;
+      &lt;div class=&quot;status-strip&quot;&gt;
+        &lt;div class=&quot;current-flavor-pill&quot; id=&quot;current-flavor-pill&quot;&gt;
+          &lt;img id=&quot;flavor-icon&quot; src=&quot;https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game-milk.png?v=1797252295&quot; alt=&quot;&quot; /&gt;
+          &lt;span id=&quot;flavor-name&quot;&gt;რძიანი შოკოლადი&lt;/span&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;bars-counter-pill&quot;&gt;
+          &lt;span&gt;შეჭმული:&lt;/span&gt;
+          &lt;strong id=&quot;hud-bars&quot;&gt;0&lt;/strong&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/main&gt;
+
+    &lt;!-- Mobile / Touch Retro 32-Bit D-Pad --&gt;
+    &lt;section class=&quot;dpad-section&quot; aria-label=&quot;სენსორული მართვა&quot;&gt;
+      &lt;div class=&quot;dpad-grid&quot;&gt;
+        &lt;div&gt;&lt;/div&gt;
+        &lt;button class=&quot;dpad-btn&quot; data-dir=&quot;UP&quot; type=&quot;button&quot; aria-label=&quot;ზემოთ&quot;&gt;▲&lt;/button&gt;
+        &lt;div&gt;&lt;/div&gt;
+        &lt;button class=&quot;dpad-btn&quot; data-dir=&quot;LEFT&quot; type=&quot;button&quot; aria-label=&quot;მარცხნივ&quot;&gt;◀&lt;/button&gt;
+        &lt;div class=&quot;dpad-center&quot; aria-hidden=&quot;true&quot;&gt;🍫&lt;/div&gt;
+        &lt;button class=&quot;dpad-btn&quot; data-dir=&quot;RIGHT&quot; type=&quot;button&quot; aria-label=&quot;მარჯვნივ&quot;&gt;▶&lt;/button&gt;
+        &lt;div&gt;&lt;/div&gt;
+        &lt;button class=&quot;dpad-btn&quot; data-dir=&quot;DOWN&quot; type=&quot;button&quot; aria-label=&quot;ქვემოთ&quot;&gt;▼&lt;/button&gt;
+        &lt;div&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;!-- This week's leaderboard. Its script fills this in. --&gt;
+    &lt;div id=&quot;board&quot; class=&quot;board-section&quot;&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- The leaderboard, at the address of its service. --&gt;
+  &lt;script src=&quot;https://scores.feastables.com.ge/v1/sdk.js&quot; data-game=&quot;snake&quot; data-lang=&quot;ka&quot;&gt;&lt;/script&gt;
+  &lt;script&gt;
+    window.SNAKE_ASSETS = {
+      milk: 'https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game-milk.png?v=1797252295',
+      peanut: 'https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game-peanut.png?v=1797252295',
+      white: 'https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game-white.png?v=1797252295',
+      crunch: 'https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game-crunch.png?v=1797252295',
+    };
+  &lt;/script&gt;
+  &lt;script src=&quot;https://cdn.shopify.com/s/files/1/0726/1149/6130/files/snake-game.js?v=1797252295&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+</div>
+<script>
+(function(){var f=document.getElementById('snake-game-frame');if(!f)return;
+function fit(){try{var d=f.contentDocument;var s=d&&d.querySelector('.arcade-shell');if(!s)return;var h=Math.ceil(s.getBoundingClientRect().height)+28;if(h>300)f.style.height=h+'px';}catch(e){}}
+f.addEventListener('load',function(){fit();setTimeout(fit,300);setTimeout(fit,1200);try{if(window.ResizeObserver){new ResizeObserver(fit).observe(f.contentDocument.querySelector('.arcade-shell'));}}catch(e){}});
+window.addEventListener('resize',fit);})();
+</script><p>footer</p></body></html>
