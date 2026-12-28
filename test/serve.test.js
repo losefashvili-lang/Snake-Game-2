@@ -29,15 +29,17 @@ test('the game’s own page allows its own files and the leaderboard, and nothin
   const get = await start({ service: LOCAL });
   const policy = (await get('/')).headers.get('Content-Security-Policy');
   expect(policy).toBe("default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; "
-    + `script-src 'self' ${LOCAL}; connect-src ${LOCAL}; frame-src ${LOCAL}`);
+    + `script-src 'self' ${LOCAL}; connect-src 'self' ${LOCAL}; frame-src ${LOCAL}`);
 });
 
 test('files come with their type, and what is not there is a 404', async () => {
   const get = await start();
-  const types = await Promise.all(['/', '/js/game.js', '/styles.css', '/assets/sprites/milk.png', '/assets/fonts/SS-GEO-HAKUNA-Regular.otf']
+  const types = await Promise.all(['/', '/js/game.js', '/styles.css', '/assets/sprites/milk.png', '/assets/bars/milk.webp',
+    '/assets/rays.svg', '/assets/sounds/bite.mp3', '/assets/fonts/SS-GEO-HAKUNA-Regular.otf']
     .map(async (path) => (await get(path)).headers.get('Content-Type')));
   expect(types).toEqual([
-    'text/html; charset=utf-8', 'text/javascript; charset=utf-8', 'text/css; charset=utf-8', 'image/png', 'font/otf',
+    'text/html; charset=utf-8', 'text/javascript; charset=utf-8', 'text/css; charset=utf-8', 'image/png', 'image/webp',
+    'image/svg+xml', 'audio/mpeg', 'font/otf',
   ]);
   expect((await get('/nothing.js')).status).toBe(404);
   expect((await get('/js')).status).toBe(404);

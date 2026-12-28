@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<title>Snake 3D test</title>
+<meta name="claude:search" content="A playable 3D test version of a chocolate snake arcade game. The player swipes or uses arrow keys to steer a glossy chocolate snake across a candy board, eats chocolate bars, and at night avoids decoy bars by the light of the snake's eyes. Two cameras. Similar to Snake.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<style>
+@font-face { font-family: Hakuna; src: url('{FONT}') format('opentype'); }
+* { box-sizing: border-box; margin: 0; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { background: #00bef1 url('{RAYS}') center / cover; color: #260f05; font: 16px/1.35 Hakuna, system-ui, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+#dark { position: fixed; inset: 0; background: #070a2a; opacity: 0; }
+#canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #00a8e8; outline-offset: 2px; }
+
+#logos { position: fixed; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 10px; pointer-events: none; }
+#logos img { height: 100%; width: auto; }
+#logos.wide { left: 24px; right: auto; }
+.menu #hud { display: none; }
+
+#hud { position: fixed; inset: 0 0 auto; max-width: 640px; margin: auto; padding: 10px; display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: center; color: #fff; }
+#score { font-size: 46px; line-height: 1; -webkit-text-stroke: 7px #3d1a0b; paint-order: stroke fill; padding-left: 6px; }
+#hud button { width: 46px; height: 46px; background: #5a2b13; border: 3px solid #260f05; border-radius: 13px; display: grid; place-items: center; }
+#hud button[aria-pressed=true] { background: #00a8e8; }
+#double { margin-left: 10px; font-size: 26px; color: #ffbe2e; -webkit-text-stroke: 6px #3d1a0b; paint-order: stroke fill; }
+#waves, #cross { fill: none; stroke: #fff9ee; stroke-width: 2.2; stroke-linecap: round; }
+#hud button:disabled { opacity: .4; }
+#hud svg { width: 22px; height: 22px; fill: #fff9ee; }
+#clock { grid-column: 1 / -1; display: flex; align-items: center; gap: 9px; }
+#clock i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #ffbe2e; border: 3px solid #3d1a0b; }
+#clock.night i { background: none; border: 0; box-shadow: inset -7px -3px 0 0 #fff3c4; }
+#track { flex: 1; height: 14px; border-radius: 7px; background: #3d1a0b; overflow: hidden; border: 3px solid #3d1a0b; }
+#fill { height: 100%; background: #ffbe2e; transform-origin: left; border-radius: 4px; }
+.night #fill { background: #9db4ff; }
+#when { flex: none; font-size: 15px; min-width: 24px; text-align: right; -webkit-text-stroke: 4px #3d1a0b; paint-order: stroke fill; }
+
+#pad, #joke { text-wrap: balance; }
+#pad { position: fixed; left: 12px; right: 12px; bottom: 9%; text-align: center; font-size: 27px; color: #fff; -webkit-text-stroke: 6px #3d1a0b; paint-order: stroke fill; pointer-events: none; }
+#count { position: fixed; inset: 0; display: grid; place-items: center; font-size: min(23vw, 170px); line-height: 1; color: #fff; -webkit-text-stroke: 14px #3d1a0b; paint-order: stroke fill; pointer-events: none; }
+#count span { animation: word 1s both; }
+@keyframes word { 0% { transform: scale(.4); opacity: 0; } 18% { transform: scale(1.12); opacity: 1; } 30%, 85% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #count span { animation: none; } }
+.pop { position: fixed; left: 0; top: 0; font-size: 34px; -webkit-text-stroke: 6px #3d1a0b; paint-order: stroke fill; pointer-events: none; }
+
+.arrow { position: fixed; left: 0; top: 0; width: 34px; height: 38px; background: #ffbe2e; clip-path: polygon(0 0, 100% 50%, 0 100%, 28% 50%); pointer-events: none; }
+
+#menu { position: fixed; inset: auto 0 0; max-height: 100%; overflow: auto; max-width: 480px; margin: auto; padding: 18px 16px; background: #fff9ee; border: 4px solid #260f05; border-bottom: 0; border-radius: 24px 24px 0 0; display: grid; gap: 11px; text-align: center; touch-action: pan-y; }
+h1 { font-size: 30px; line-height: 1.05; font-weight: 400; }
+#joke { font-size: 18px; color: #5a2b13; }
+fieldset { border: 0; padding: 0; }
+legend { padding: 0 0 4px; font-size: 14px; margin: auto; }
+.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.row button { min-height: 44px; padding: 4px; font-size: 15px; background: #f5ebd8; border: 2px solid #3d1a0b; border-radius: 10px; }
+.row button[aria-pressed=true] { background: #5a2b13; color: #fff9ee; }
+.go { min-height: 54px; font-size: 21px; color: #fff; background: #d94f00; border: 3px solid #260f05; border-radius: 13px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; font-size: 13px; }
+.stats b { display: block; font-size: 25px; font-weight: 400; }
+@media (min-width: 900px) { #menu { inset: auto 24px 24px auto; margin: 0; width: 400px; max-height: calc(100% - 48px); border-bottom: 4px solid #260f05; border-radius: 24px; } }
+</style>
+</head>
+<body>
+<div id="dark"></div>
+<canvas id="canvas" aria-label="შოკოლადის გველი"></canvas>
+<div id="logos"><img src="feastables-georgia.webp" width="604" height="384" alt="MrBeast Feastables Georgia"><img src="qimera.webp" width="321" height="384" alt="Qimera"></div>
+<div id="pops"></div>
+<div id="hud" hidden>
+  <div><span id="score">0</span><span id="double" hidden>+30</span></div>
+  <button id="sound" aria-label="ხმა" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path id="waves" d="M15.5 8a5.5 5.5 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/><path id="cross" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+  <button id="music" aria-label="მუსიკა" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 3v11.6A4 4 0 1 0 11 18V8h8V3z"/></svg></button>
+  <button id="pause" aria-label="პაუზა" disabled><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  <div id="clock"><i></i><div id="track"><div id="fill"></div></div><span id="when"></span></div>
+</div>
+<div id="pad" role="status"></div>
+<div id="count" hidden></div>
+
+<div id="menu">
+  <h1 id="title">შოკოლადის გველი 3D</h1>
+  <p id="joke" hidden></p>
+  <div class="stats" id="stats" hidden></div>
+  <button class="go" id="resume" hidden>გაგრძელება</button>
+  <button class="go" id="start">თამაშის დაწყება</button>
+  <fieldset><legend>სირთულე</legend><div class="row" id="difficulty">
+    <button data-v="easy">მარტივი</button><button data-v="medium">საშუალო</button><button data-v="hard">რთული</button></div></fieldset>
+  <fieldset><legend>კამერის კონტროლი</legend><div class="row" id="camera">
+    <button data-v="A">შორი კადრი</button><button data-v="B">ახლო კადრი</button></div></fieldset>
+</div>
+
+<script>
+const JOKES = {JOKES};
+const SOUNDS = {SOUNDS};
+</script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+<script type="module" src="scene.js"></script>
+</body>
+</html>

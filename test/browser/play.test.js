@@ -25,7 +25,7 @@ test('a run played in the page comes back verified', { timeout: 60_000 }, async 
   const page = await openSnake('/');
   expect(await page.locator('input').count()).toBe(0); // Snake asks for nothing itself
 
-  await page.click('[data-diff="hard"]');
+  await page.click('[data-difficulty="hard"]');
   await page.click('#btn-start-game');
   await expect.poll(() => dialog(page).isVisible()).toBe(true);
   // Every one of these keys means something to Snake.
@@ -39,17 +39,17 @@ test('a run played in the page comes back verified', { timeout: 60_000 }, async 
   await reads(page, '#go-message', `შენი საუკეთესო ამ კვირაში: #${first.result.place} დაფაზე. ${GUEST}`);
   await reads(page, 'lb-board .wide .mine bdi', 'Wasd P');
   await reads(page, 'lb-board .wide .mine .score', String(first.score));
-  expect(await page.locator('#new-record-badge').isVisible()).toBe(true);
+  await page.locator('#new-record-badge').waitFor();
   await reads(page, '#hud-player-name', 'Wasd P');
   await reads(page, '#hud-record', String(first.score));
 
-  await page.click('#btn-play-again');
+  await page.click('#btn-start-game');
   const second = await playAndSubmit(page, 1);
   expect(second.result).toMatchObject({ verdict: 'verified', score: second.score });
 
   // Nothing is left of the list of players that Snake kept.
   expect(await page.evaluate(() => Object.keys(localStorage).sort()))
-    .toEqual(['feastables_snake_difficulty_v1', 'lb:best:snake', 'lb:board:snake', 'lb:player']);
+    .toEqual(['feastables_snake_difficulty_v1', 'feastables_snake_said_death', 'lb:best:snake', 'lb:board:snake', 'lb:player']);
 });
 
 test('an engine with old rules says so itself, and the player is told to reload', async () => {
@@ -71,7 +71,7 @@ test('a practice run goes to the end and says that it was one', { timeout: 40_00
   await giveName(page, 'Nino');
   await dialog(page).getByRole('button', { name: 'თამაში დაფის გარეშე', exact: true }).click();
   expect(await playToTheEnd(page, 1)).toBeGreaterThan(0);
-  expect(await page.locator('#overlay-gameover').isVisible()).toBe(true);
+  await page.locator('#result').waitFor();
   await reads(page, '#go-message', 'ეს თამაში დაფის გარეშე იყო.');
   expect(await page.locator('#new-record-badge').isVisible()).toBe(false);
   expectComplaint(/ERR_INTERNET_DISCONNECTED/);
@@ -79,9 +79,9 @@ test('a practice run goes to the end and says that it was one', { timeout: 40_00
 
 test('without the leaderboard’s script Snake still plays to the end', { timeout: 40_000 }, async () => {
   const page = await openSnake('/', (visitor) => visitor.route('**/v1/sdk.js', (route) => route.abort()));
-  expect(await page.locator('#board').isVisible()).toBe(false);
+  expect(await page.locator('#btn-board').isVisible()).toBe(false);
   await page.click('#btn-start-game');
   expect(await playToTheEnd(page, 1)).toBeGreaterThan(0);
-  expect(await page.locator('#overlay-gameover').isVisible()).toBe(true);
+  await page.locator('#result').waitFor();
   expectComplaint(/ERR_FAILED/);
 });

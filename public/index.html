@@ -3,158 +3,82 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#00bef1" />
   <title>FEASTABLES — შოკოლადის გველი</title>
   <link rel="icon" href="assets/sprites/milk.png" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="modulepreload" href="js/scene.js" />
+  <link rel="modulepreload" href="js/vendor/three.module.min.js" />
+  <link rel="modulepreload" href="js/vendor/three.core.min.js" />
 </head>
-<body>
-  <div class="arcade-shell">
-    <!-- Top HUD -->
-    <header class="hud-bar">
-      <div class="hud-player">
-        <button id="btn-player" class="player-pill" type="button" title="შენი მოთამაშე">
-          <span class="player-avatar" aria-hidden="true">🍫</span>
-          <span id="hud-player-name" class="player-name">მოთამაშე</span>
-        </button>
-      </div>
+<body class="menu">
+  <!-- The night, over the page's own background -->
+  <div id="dark"></div>
+  <canvas id="game-canvas" aria-label="შოკოლადის გველი"></canvas>
 
-      <div class="hud-scores">
-        <div class="score-box">
-          <span class="score-label">ქულა</span>
-          <span id="hud-score" class="score-value">0</span>
-        </div>
-        <div class="score-box score-box-record">
-          <span class="score-label">რეკორდი</span>
-          <span id="hud-record" class="score-value">0</span>
-        </div>
-      </div>
-
-      <div class="hud-actions">
-        <button id="btn-pause" class="retro-icon-btn" type="button" title="პაუზა" aria-label="პაუზა" disabled>⏸</button>
-        <button id="btn-sfx" class="retro-icon-btn active" type="button" title="ხმა" aria-label="ხმა">🔊</button>
-        <button id="btn-music" class="retro-icon-btn" type="button" title="მუსიკა" aria-label="მუსიკა">🎵</button>
-      </div>
-    </header>
-
-    <!-- Main Game Arena -->
-    <main class="arena-section">
-      <div class="arena-frame">
-        <div class="canvas-wrapper" id="canvas-wrapper">
-          <canvas id="game-canvas" aria-label="შოკოლადის გველი"></canvas>
-
-          <!-- Start / Menu Overlay -->
-          <div id="overlay-start" class="game-overlay visible">
-            <div class="overlay-card start-card">
-              <div class="brand-badge">32-BIT ARCADE</div>
-              <h1 class="game-title">შოკოლადის გველი</h1>
-
-              <div class="flavor-showcase" aria-label="Feastables შოკოლადის ფილები">
-                <img src="assets/sprites/milk.png" alt="რძიანი შოკოლადი" title="რძიანი შოკოლადი" />
-                <img src="assets/sprites/peanut.png" alt="არაქისის კარაქი" title="არაქისის კარაქი" />
-                <img src="assets/sprites/white.png" alt="თეთრი შოკოლადი" title="თეთრი შოკოლადი" />
-                <img src="assets/sprites/crunch.png" alt="ხრაშუნა რძიანი" title="ხრაშუნა რძიანი" />
-              </div>
-
-              <!-- Difficulty Selector -->
-              <div class="difficulty-box">
-                <span class="field-label">სირთულე</span>
-                <div class="difficulty-group" role="radiogroup" aria-label="სირთულე">
-                  <button type="button" class="diff-btn" data-diff="easy">მარტივი <span class="diff-pts">+5</span></button>
-                  <button type="button" class="diff-btn active" data-diff="medium">საშუალო <span class="diff-pts">+10</span></button>
-                  <button type="button" class="diff-btn" data-diff="hard">რთული <span class="diff-pts">+15</span></button>
-                </div>
-              </div>
-
-              <!-- Primary Actions -->
-              <div class="overlay-btn-stack">
-                <button id="btn-start-game" class="retro-btn retro-btn-primary" type="button">
-                  თამაშის დაწყება
-                </button>
-              </div>
-
-              <p class="controls-hint">მართვა: ისრები / WASD ან სვაიპი</p>
-            </div>
-          </div>
-
-          <!-- Pause Overlay -->
-          <div id="overlay-pause" class="game-overlay">
-            <div class="overlay-card compact-card">
-              <h2 class="overlay-title">პაუზა</h2>
-              <div class="overlay-btn-stack">
-                <button id="btn-resume" class="retro-btn retro-btn-primary" type="button">გაგრძელება</button>
-                <button id="btn-pause-restart" class="retro-btn retro-btn-secondary" type="button">თავიდან თამაში</button>
-                <button id="btn-pause-menu" class="retro-btn retro-btn-ghost" type="button">მთავარი მენიუ</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Game Over (წაგება) Overlay -->
-          <div id="overlay-gameover" class="game-overlay">
-            <div class="overlay-card gameover-card">
-              <div id="new-record-badge" class="new-record-badge hidden">★ ახალი რეკორდი! ★</div>
-              <h2 id="gameover-title" class="overlay-title gameover-title">წაგება</h2>
-
-              <div class="result-grid">
-                <div class="result-item">
-                  <span class="result-label">ქულა</span>
-                  <span id="go-score" class="result-val">0</span>
-                </div>
-                <div class="result-item">
-                  <span class="result-label">ფილები</span>
-                  <span id="go-bars" class="result-val">0</span>
-                </div>
-                <div class="result-item">
-                  <span class="result-label">რეკორდი</span>
-                  <span id="go-best" class="result-val">0</span>
-                </div>
-              </div>
-              <p id="go-message" class="result-message" role="status"></p>
-
-              <div class="overlay-btn-stack">
-                <button id="btn-play-again" class="retro-btn retro-btn-primary" type="button">თავიდან თამაში</button>
-                <button id="btn-go-menu" class="retro-btn retro-btn-ghost" type="button">მთავარი მენიუ</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Current Flavor Status Bar -->
-      <div class="status-strip">
-        <div class="current-flavor-pill" id="current-flavor-pill">
-          <img id="flavor-icon" src="assets/sprites/milk.png" alt="" />
-          <span id="flavor-name">რძიანი შოკოლადი</span>
-        </div>
-        <div class="bars-counter-pill">
-          <span>შეჭმული:</span>
-          <strong id="hud-bars">0</strong>
-        </div>
-      </div>
-    </main>
-
-    <!-- Mobile / Touch Retro 32-Bit D-Pad -->
-    <section class="dpad-section" aria-label="სენსორული მართვა">
-      <div class="dpad-grid">
-        <div></div>
-        <button class="dpad-btn" data-dir="UP" type="button" aria-label="ზემოთ">▲</button>
-        <div></div>
-        <button class="dpad-btn" data-dir="LEFT" type="button" aria-label="მარცხნივ">◀</button>
-        <div class="dpad-center" aria-hidden="true">🍫</div>
-        <button class="dpad-btn" data-dir="RIGHT" type="button" aria-label="მარჯვნივ">▶</button>
-        <div></div>
-        <button class="dpad-btn" data-dir="DOWN" type="button" aria-label="ქვემოთ">▼</button>
-        <div></div>
-      </div>
-    </section>
-
-    <!-- This week's leaderboard. Its script fills this in. -->
-    <div id="board" class="board-section"></div>
+  <div id="logos">
+    <img src="assets/logos/feastables-georgia.webp" width="604" height="384" alt="MrBeast Feastables Georgia" />
+    <img src="assets/logos/qimera.webp" width="321" height="384" alt="Qimera" />
   </div>
+  <!-- Points that fly up, and arrows to what is out of sight -->
+  <div id="pops"></div>
+
+  <header id="hud">
+    <div><span id="hud-score">0</span><span id="night-points" hidden>+30</span></div>
+    <button id="btn-sound" type="button" aria-label="ხმა" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="on" d="M15.5 8a5.5 5.5 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+    <button id="btn-music" type="button" aria-label="მუსიკა" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 3v11.6A4 4 0 1 0 11 18V8h8V3z"/></svg></button>
+    <button id="btn-pause" type="button" aria-label="პაუზა" disabled><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+    <div id="clock"><i></i><div id="track"><div id="fill"></div></div><span id="when"></span></div>
+  </header>
+  <div id="say" role="status"></div>
+  <div id="count" hidden></div>
+
+  <main id="menu">
+    <button id="btn-player" class="player-pill" type="button">
+      <span aria-hidden="true">🍫</span>
+      <span id="hud-player-name">მოთამაშე</span>
+      <span class="record">რეკორდი <b id="hud-record">0</b></span>
+    </button>
+    <h1 id="title">შოკოლადის გველი</h1>
+
+    <div id="result" hidden>
+      <div id="new-record-badge" hidden>★ ახალი რეკორდი! ★</div>
+      <p id="joke"></p>
+      <div class="stats">
+        <span><b id="go-score">0</b>ქულა</span>
+        <span><b id="go-bars">0</b>ფილა</span>
+        <span><b id="go-nights">0</b>ღამე</span>
+      </div>
+      <p id="go-message" role="status"></p>
+    </div>
+
+    <button id="btn-resume" class="go" type="button" hidden>გაგრძელება</button>
+    <button id="btn-start-game" class="go" type="button" disabled>თამაშის დაწყება</button>
+
+    <fieldset>
+      <legend>სირთულე</legend>
+      <div class="row" id="difficulty">
+        <button type="button" data-difficulty="easy">მარტივი</button>
+        <button type="button" data-difficulty="medium">საშუალო</button>
+        <button type="button" data-difficulty="hard">რთული</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>კამერის კონტროლი</legend>
+      <div class="row" id="camera">
+        <button type="button" data-camera="far">შორი კადრი</button>
+        <button type="button" data-camera="close">ახლო კადრი</button>
+      </div>
+    </fieldset>
+
+    <button id="btn-board" type="button" aria-expanded="false" aria-controls="board">ლიდერბორდი</button>
+    <!-- This week's leaderboard. Its script fills this in. -->
+    <div id="board" hidden></div>
+  </main>
 
   <!-- The leaderboard, at the address of its service. -->
   <script src="https://scores.feastables.com.ge/v1/sdk.js" data-game="snake" data-lang="ka"></script>
-  <script src="js/audio.js"></script>
   <script src="js/game.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/app.js" type="module"></script>
 </body>
 </html>

@@ -64,7 +64,8 @@ export async function open(address, { prepare, ...options } = {}) {
 }
 
 // The same, with the game itself in reach as `caughtGame`.
-export const openSnake = (address = '/', prepare) => open(address, {
+export const openSnake = (address = '/', prepare, options) => open(address, {
+  ...options,
   prepare: async (visitor) => {
     await visitor.addInitScript(catchGame);
     await prepare?.(visitor);

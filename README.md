@@ -1,6 +1,6 @@
 # Feastables Chocolate Snake
 
-A Snake game in plain HTML, CSS and JavaScript, in Georgian. Players, scores and
+A Snake game in 3D, in plain HTML, CSS and JavaScript, in Georgian. Players, scores and
 prizes live in a leaderboard service, which has a repo of its own:
 [`pluggable-leaderboard`][service]. The game reaches it through one script tag at
 the end of `public/index.html`.
@@ -9,7 +9,9 @@ the end of `public/index.html`.
 | --- | --- |
 | `public/` | the game, and all that goes online |
 | `public/js/game.js` | the engine, with the rules and their version |
-| `public/js/app.js`, `public/js/audio.js` | menus and keys, sound |
+| `public/js/scene.js` | the picture, with [three.js][three] from `public/js/vendor/` |
+| `public/js/app.js`, `sound.js`, `jokes.js` | menus, keys and swipes, sound, what the game says |
+| `prototypes/` | the tests that the game grew out of |
 | `wrangler.jsonc` | where it goes online |
 | `serve.mjs` | the local server |
 | `test/` | the tests, most of them in a real browser |
@@ -84,14 +86,14 @@ Not sure whether a change to the engine touched the rules? Record its runs again
 in the service's repo, under the version that is there now:
 
 ```bash
-node games/snake/record.mjs ../snake-game/public/js/game.js snake-1
+node games/snake/record.mjs ../snake-game/public/js/game.js snake-2
 ```
 
 If that changes the file it writes, the rules did change.
 
 The steps:
 
-1. **Here:** change `public/js/game.js`, and give `RULES` a new name such as `snake-2`.
+1. **Here:** change `public/js/game.js`, and give `RULES` a new name such as `snake-3`.
    Do not put it live yet. The browser tests fail until the service knows the new
    version.
 2. **In the service's repo:** add the new version next to the old one, and point
@@ -110,5 +112,6 @@ engine then says so, and its runs are not judged by the new rules. The service's
 README has the details of steps 2 and 4, and its `spec.md` lists [what a prize
 game must do][must].
 
+[three]: https://threejs.org
 [service]: https://github.com/losefashvili-lang/pluggable-leaderboard
 [must]: https://github.com/losefashvili-lang/pluggable-leaderboard/blob/master/spec.md#what-a-prize-game-must-do

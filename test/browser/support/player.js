@@ -22,7 +22,7 @@ export function eatAndCrash(bars) {
   const KEYS = { UP: [0, -1], RIGHT: [1, 0], DOWN: [0, 1], LEFT: [-1, 0] };
   const free = ({ x, y }) => x >= 0 && x < game.gridSize && y >= 0 && y < game.gridSize
     && !game.snake.some((part) => part.x === x && part.y === y);
-  const distance = ({ x, y }) => Math.abs(x - game.food.x) + Math.abs(y - game.food.y);
+  const distance = ({ x, y }) => Math.abs(x - game.bars[0].x) + Math.abs(y - game.bars[0].y);
 
   return new Promise((resolve) => {
     let seen; // the head of the last step that was looked at

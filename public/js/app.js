@@ -1,301 +1,287 @@
-// App Controller: Georgian UI, HUD, menus & controls
+// The page around the game: the menu, the keys and swipes, and the leaderboard.
+import { JOKES } from './jokes.js';
+import { Sound } from './sound.js';
+
+const $ = (id) => document.getElementById(id);
+const { ChocolateSnakeGame, DIFFICULTY_CONFIG } = window;
 
 // Without its script the leaderboard is missing, and the game still plays.
-window.leaderboard ??= {
+const leaderboard = window.leaderboard ?? {
   startRun: async () => ({ random: Math.random, step() {}, finish() {} }),
   onPlayer() {},
   mountBoard() {},
   openPlayer() {},
 };
 
-(function () {
-  const audio = new window.RetroAudio();
+const picture = await import('./scene.js').catch((error) => {
+  console.error(error); // no 3D on this device, or a file that did not come
+  $('title').textContent = 'თამაში ვერ ჩაიტვირთა. განაახლე გვერდი.';
+  return null;
+});
+if (picture) play();
 
-  // DOM references
-  const canvas = document.getElementById('game-canvas');
-  const canvasWrapper = document.getElementById('canvas-wrapper');
-
-  const hudPlayerName = document.getElementById('hud-player-name');
-  const hudScore = document.getElementById('hud-score');
-  const hudRecord = document.getElementById('hud-record');
-  const hudBars = document.getElementById('hud-bars');
-
-  const flavorIcon = document.getElementById('flavor-icon');
-  const flavorName = document.getElementById('flavor-name');
-
-  const btnPlayer = document.getElementById('btn-player');
-  const btnPause = document.getElementById('btn-pause');
-  const btnSfx = document.getElementById('btn-sfx');
-  const btnMusic = document.getElementById('btn-music');
-
-  // Overlays
-  const overlayStart = document.getElementById('overlay-start');
-  const overlayPause = document.getElementById('overlay-pause');
-  const overlayGameOver = document.getElementById('overlay-gameover');
-
-  // Start Overlay controls
-  const btnStartGame = document.getElementById('btn-start-game');
-  const diffButtons = document.querySelectorAll('.diff-btn');
-
-  // Pause Overlay controls
-  const btnResume = document.getElementById('btn-resume');
-  const btnPauseRestart = document.getElementById('btn-pause-restart');
-  const btnPauseMenu = document.getElementById('btn-pause-menu');
-
-  // Game Over Overlay controls
-  const newRecordBadge = document.getElementById('new-record-badge');
-  const gameoverTitle = document.getElementById('gameover-title');
-  const goScore = document.getElementById('go-score');
-  const goBars = document.getElementById('go-bars');
-  const goBest = document.getElementById('go-best');
-  const goMessage = document.getElementById('go-message');
-  const btnPlayAgain = document.getElementById('btn-play-again');
-  const btnGoMenu = document.getElementById('btn-go-menu');
-
-  const DIFFICULTY_KEY = 'feastables_snake_difficulty_v1';
-  let currentDifficulty = loadDifficulty();
+function play() {
+  const sound = new Sound();
   let best = 0; // the player's best score this week
+  let owlAt = Infinity; // the step at which the owl calls once more
+  let starting = false; // a new run is on its way
+  let counting; // the timer of the countdown
 
-  // Initialize Game Engine
-  const game = new window.ChocolateSnakeGame(canvas, audio, {
-    onScoreChange(score, barsEaten, nextFlavor) {
-      hudScore.textContent = String(score);
-      hudBars.textContent = String(barsEaten);
-      hudRecord.textContent = String(Math.max(score, best));
-
-      if (nextFlavor) {
-        flavorIcon.src = nextFlavor.spritePath;
-        flavorName.textContent = nextFlavor.nameKa;
-      }
+  const game = new ChocolateSnakeGame({
+    onScoreChange(score) { $('hud-score').textContent = score; },
+    onStateChange(state) { $('btn-pause').disabled = state !== 'running'; },
+    onTurn() { sound.turn(); },
+    onEat(bar, points) {
+      picture.eat(bar, points);
+      sound.bite();
+      if (game.barsEaten % 5 > 0) return;
+      sound.burp();
+      say('ბუუჰ!');
     },
-    onStateChange(state) {
-      overlayStart.classList.toggle('visible', state === 'idle');
-      overlayPause.classList.toggle('visible', state === 'paused');
-      overlayGameOver.classList.toggle('visible', state === 'gameover');
-
-      btnPause.disabled = state !== 'running' && state !== 'paused';
-      btnPause.textContent = state === 'paused' ? '▶' : '⏸';
+    onDecoy(decoy, lost) {
+      picture.touchDecoy(decoy, lost);
+      sound.yuck();
+      say(joke('decoy'));
     },
-    onGameOver({ score, barsEaten, boardCleared }) {
-      const bestBefore = best;
-      gameoverTitle.textContent = boardCleared ? 'გამარჯვება!' : 'წაგება';
-      goScore.textContent = String(score);
-      goBars.textContent = String(barsEaten);
-      goBest.textContent = String(Math.max(score, best));
-      newRecordBadge.classList.add('hidden');
-
-      game.run.finish(score, ({ message }) => {
-        goMessage.textContent = message;
-        goBest.textContent = String(best);
-        if (best > bestBefore) {
-          newRecordBadge.classList.remove('hidden');
-          setTimeout(() => audio.playNewRecord(), 380);
-        }
-      });
+    onDusk() {
+      sound.dusk();
+      say('ღამე მოდის...');
     },
+    onNight() {
+      sound.setNight(true);
+      sound.owl();
+      owlAt = Math.random() < 0.5 ? game.ticks + (6000 + Math.random() * 5000) / game.getStepMs() : Infinity;
+      say(joke('nightfall'));
+    },
+    onDay() {
+      sound.setNight(false);
+      sound.dawn();
+      say('გათენდა!');
+    },
+    onGameOver,
   });
 
-  // Sync UI Helpers
-  function showPlayer(player) {
-    hudPlayerName.textContent = player ? player.name : 'მოთამაშე';
-    best = player ? player.best : 0;
-    hudRecord.textContent = String(best);
+  // ---------- what is on the screen ----------
+  let quiet;
+  function say(text) {
+    $('say').textContent = text;
+    clearTimeout(quiet);
+    quiet = setTimeout(() => { $('say').textContent = ''; }, 2000);
   }
 
-  function syncDifficultyUI() {
-    diffButtons.forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.diff === currentDifficulty);
-    });
+  // Any line of its kind, but never the same one twice in a row.
+  function joke(kind) {
+    const key = `feastables_snake_said_${kind}`;
+    let last = null;
+    try { last = localStorage.getItem(key); } catch { /* it is not kept */ }
+    const lines = JOKES[kind].filter((line) => line !== last);
+    const line = lines[Math.floor(Math.random() * lines.length)];
+    try { localStorage.setItem(key, line); } catch { /* it is not kept */ }
+    return line;
   }
 
-  function syncAudioUI() {
-    btnSfx.classList.toggle('active', audio.sfxEnabled);
-    btnSfx.textContent = audio.sfxEnabled ? '🔊' : '🔇';
-    btnMusic.classList.toggle('active', audio.musicEnabled);
-    btnMusic.textContent = audio.musicEnabled ? '🎵' : '🎶';
+  let clockShown;
+  function eachFrame() {
+    const { night, left, of } = game.clock(game.ticks + game.accumulator / game.getStepMs());
+    $('fill').style.transform = `scaleX(${Math.min(1, left / of)})`;
+    const seconds = Math.ceil(Math.min(left, of) / 1000);
+    const isNight = night && game.state !== 'gameover';
+    if (`${seconds} ${isNight}` !== clockShown) {
+      clockShown = `${seconds} ${isNight}`;
+      $('when').textContent = seconds;
+      $('clock').classList.toggle('night', isNight);
+      $('night-points').hidden = !isNight;
+    }
+    if (game.night && game.state === 'running' && game.ticks >= owlAt) {
+      owlAt = Infinity;
+      sound.owl(0.45);
+    }
   }
 
-  function loadDifficulty() {
-    try {
-      const saved = localStorage.getItem(DIFFICULTY_KEY);
-      if (Object.hasOwn(window.DIFFICULTY_CONFIG, saved)) return saved;
-    } catch (_) {}
-    return 'medium';
+  // The same menu for the start, a pause and the end.
+  function openMenu(title) {
+    $('title').textContent = title;
+    $('result').hidden = game.state !== 'gameover';
+    $('btn-resume').hidden = game.state !== 'paused';
+    $('btn-start-game').textContent = game.state === 'idle' ? 'თამაშის დაწყება' : 'თავიდან თამაში';
+    showBoard(game.state === 'gameover');
+    $('menu').hidden = false;
+    $('menu').scrollTop = 0;
+    picture.arrange();
+  }
+  function showBoard(open) {
+    $('board').hidden = !open;
+    $('btn-board').setAttribute('aria-expanded', open);
   }
 
-  function saveDifficulty() {
-    try {
-      localStorage.setItem(DIFFICULTY_KEY, currentDifficulty);
-    } catch (_) {}
-  }
-
-  // While a new run is on its way, the old game can be neither resumed nor left: the
-  // new one would replace whatever the player went on with.
-  let starting = false;
-  const unlessStarting = (act) => () => { if (!starting) act(); };
-
-  // Start Game Handler
-  async function handleStartGame() {
+  // ---------- a run ----------
+  async function startRun() {
     if (starting) return;
-    audio.ensureContext();
+    sound.wake();
     // The run is for this difficulty, whatever is picked while it is on its way.
-    const difficulty = currentDifficulty;
+    const { difficulty } = chosen;
     starting = true;
     let run;
     try {
-      run = await leaderboard.startRun({ rules: window.ChocolateSnakeGame.RULES, difficulty });
+      run = await leaderboard.startRun({ rules: ChocolateSnakeGame.RULES, difficulty });
     } finally {
       starting = false;
     }
     if (!run) return; // the player closed the dialog
 
-    if (audio.musicEnabled) {
-      audio.startMusic();
-    }
-
-    hudScore.textContent = '0';
-    hudBars.textContent = '0';
+    owlAt = Infinity;
+    sound.setNight(false);
+    sound.startMusic({ fresh: true });
     game.setDifficulty(difficulty);
     game.start(run);
+    picture.startRun();
+    countDown(() => say(matchMedia('(pointer: coarse)').matches ? 'გაუსვი თითი სადაც გინდა' : 'მართე ისრებით'));
   }
 
-  // Event Listeners
-  btnStartGame.addEventListener('click', handleStartGame);
-  diffButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      audio.playClick();
-      currentDifficulty = btn.dataset.diff;
-      saveDifficulty();
-      syncDifficultyUI();
+  // The snake stands still until the last word is over.
+  function countDown(then) {
+    $('menu').hidden = true;
+    picture.arrange();
+    const words = ['ერთი', 'ორი', 'წავიდა!'];
+    const next = () => {
+      const word = words.shift();
+      if (!word) {
+        stopCounting();
+        then?.();
+        game.resume();
+        return;
+      }
+      $('count').hidden = false;
+      $('count').replaceChildren(Object.assign(document.createElement('span'), { textContent: word }));
+      sound.count(words.length === 0);
+    };
+    stopCounting();
+    counting = setInterval(next, 1000);
+    next();
+  }
+  function stopCounting() {
+    clearInterval(counting);
+    counting = undefined;
+    $('count').hidden = true;
+  }
+
+  function pause() {
+    stopCounting();
+    game.pause();
+    if (game.state !== 'paused' || !$('menu').hidden) return;
+    sound.stopMusic();
+    openMenu('პაუზა');
+  }
+  function resume() {
+    if (starting || game.state !== 'paused') return; // the new run would replace this one
+    sound.startMusic();
+    countDown();
+  }
+
+  function onGameOver({ score, barsEaten, nights, boardCleared }) {
+    const bestBefore = best;
+    picture.crash();
+    sound.gameOver();
+    sound.stopMusic();
+    sound.setNight(false);
+    $('joke').textContent = boardCleared ? '' : joke('death');
+    $('go-score').textContent = score;
+    $('go-bars').textContent = barsEaten;
+    $('go-nights').textContent = nights;
+    $('go-message').textContent = '';
+    $('new-record-badge').hidden = true;
+    game.run.finish(score, ({ message }) => {
+      $('go-message').textContent = message;
+      if (best <= bestBefore) return;
+      $('new-record-badge').hidden = false;
+      setTimeout(() => sound.record(), 380);
     });
+    setTimeout(() => {
+      if (game.state === 'gameover') openMenu(boardCleared ? 'გამარჯვება!' : 'წაგება');
+    }, 1500); // time to see the snake break
+  }
+
+  // ---------- the menu ----------
+  const DIFFICULTY_KEY = 'feastables_snake_difficulty_v1';
+  const CAMERA_KEY = 'feastables_snake_camera';
+  const recall = (key, known, otherwise) => {
+    try {
+      const saved = localStorage.getItem(key);
+      if (known.includes(saved)) return saved;
+    } catch { /* it was not kept */ }
+    return otherwise;
+  };
+  const chosen = {
+    difficulty: recall(DIFFICULTY_KEY, Object.keys(DIFFICULTY_CONFIG), 'medium'),
+    camera: recall(CAMERA_KEY, ['far', 'close'], 'far'),
+  };
+  function choose(what, value) {
+    chosen[what] = value;
+    for (const button of $(what).children) button.setAttribute('aria-pressed', button.dataset[what] === value);
+    if (what === 'camera') picture.setCamera(value === 'close');
+  }
+  for (const [what, key] of [['difficulty', DIFFICULTY_KEY], ['camera', CAMERA_KEY]]) {
+    $(what).addEventListener('click', ({ target }) => {
+      const value = target.dataset[what];
+      if (!value) return;
+      choose(what, value);
+      sound.click();
+      try { localStorage.setItem(key, value); } catch { /* it is not kept */ }
+    });
+    choose(what, chosen[what]);
+  }
+
+  $('btn-start-game').addEventListener('click', startRun);
+  $('btn-resume').addEventListener('click', resume);
+  $('btn-pause').addEventListener('click', pause);
+  $('btn-player').addEventListener('click', () => leaderboard.openPlayer());
+  $('btn-board').addEventListener('click', () => showBoard($('board').hidden));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+  function showSound() {
+    $('btn-sound').setAttribute('aria-pressed', !sound.muted);
+    $('btn-music').setAttribute('aria-pressed', sound.withMusic);
+  }
+  $('btn-sound').addEventListener('click', () => { sound.setMuted(!sound.muted); showSound(); });
+  $('btn-music').addEventListener('click', () => { sound.setMusic(!sound.withMusic); showSound(); });
+
+  leaderboard.onPlayer((player) => {
+    $('hud-player-name').textContent = player ? player.name : 'მოთამაშე';
+    best = player ? player.best : 0;
+    $('hud-record').textContent = best;
   });
+  leaderboard.mountBoard($('board'));
 
-  btnPlayer.addEventListener('click', () => {
-    if (game.state === 'running') game.togglePause();
-    leaderboard.openPlayer();
-  });
-
-  btnPause.addEventListener('click', unlessStarting(() => game.togglePause()));
-  btnResume.addEventListener('click', unlessStarting(() => game.togglePause()));
-  btnPauseRestart.addEventListener('click', () => handleStartGame());
-  btnPauseMenu.addEventListener('click', unlessStarting(() => {
-    audio.playClick();
-    game.setIdle();
-  }));
-
-  btnPlayAgain.addEventListener('click', () => handleStartGame());
-  btnGoMenu.addEventListener('click', unlessStarting(() => {
-    audio.playClick();
-    game.setIdle();
-  }));
-
-  btnSfx.addEventListener('click', () => {
-    audio.ensureContext();
-    audio.setSfx(!audio.sfxEnabled);
-    syncAudioUI();
-  });
-
-  btnMusic.addEventListener('click', () => {
-    audio.ensureContext();
-    audio.setMusic(!audio.musicEnabled);
-    syncAudioUI();
-  });
-
-  // Keyboard Controls (Arrow keys + WASD + Space/P Pause + Enter Restart)
-  window.addEventListener('keydown', (e) => {
-    const key = e.key.toLowerCase();
-    const map = {
-      arrowup: 'UP',
-      w: 'UP',
-      arrowdown: 'DOWN',
-      s: 'DOWN',
-      arrowleft: 'LEFT',
-      a: 'LEFT',
-      arrowright: 'RIGHT',
-      d: 'RIGHT',
-    };
-
-    if (map[key]) {
-      e.preventDefault();
-      game.queueDirection(map[key]);
-      return;
-    }
-
-    if (starting) return;
-
-    if (key === 'p' || key === 'escape') {
-      if (game.state === 'running' || game.state === 'paused') {
-        e.preventDefault();
-        game.togglePause();
-      }
-      return;
-    }
-
-    if (key === ' ' || key === 'enter') {
-      if (e.target.closest?.('button, a')) return; // the key presses that button
-      if (game.state === 'gameover') {
-        e.preventDefault();
-        handleStartGame();
-      } else if (game.state === 'paused') {
-        e.preventDefault();
-        game.togglePause();
-      } else if (game.state === 'idle') {
-        e.preventDefault();
-        handleStartGame();
-      }
+  // ---------- keys and swipes ----------
+  const KEYS = { arrowup: 'UP', w: 'UP', arrowdown: 'DOWN', s: 'DOWN', arrowleft: 'LEFT', a: 'LEFT', arrowright: 'RIGHT', d: 'RIGHT' };
+  window.addEventListener('keydown', (event) => {
+    const key = event.key.toLowerCase();
+    const inMenu = !$('menu').hidden;
+    if (KEYS[key] && !inMenu) {
+      event.preventDefault();
+      if (!event.repeat) game.queueDirection(KEYS[key]);
+    } else if (key === 'p' || key === 'escape') {
+      if (inMenu) resume(); else if (game.state === 'running') pause();
+    } else if ((key === ' ' || key === 'enter') && inMenu) {
+      if (event.target.closest?.('button, a')) return; // the key presses that button
+      event.preventDefault();
+      if (game.state === 'paused') resume(); else startRun();
     }
   });
 
-  // Touch Swipe Controls on Canvas
-  let touchStartX = 0;
-  let touchStartY = 0;
-
-  canvasWrapper.addEventListener('touchstart', (e) => {
+  let from;
+  document.addEventListener('touchstart', ({ touches: [touch] }) => { from = touch; }, { passive: true });
+  document.addEventListener('touchmove', (event) => {
     if (game.state !== 'running') return;
-    const t = e.touches[0];
-    touchStartX = t.clientX;
-    touchStartY = t.clientY;
-  }, { passive: true });
+    event.preventDefault();
+    const [touch] = event.touches;
+    const [x, y] = [touch.clientX - from.clientX, touch.clientY - from.clientY];
+    if (Math.max(Math.abs(x), Math.abs(y)) < 20) return;
+    game.queueDirection(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'RIGHT' : 'LEFT') : (y > 0 ? 'DOWN' : 'UP'));
+    from = touch; // the next turn of the same swipe
+  }, { passive: false });
 
-  canvasWrapper.addEventListener('touchmove', (e) => {
-    if (game.state !== 'running') return;
-    const t = e.touches[0];
-    const dx = t.clientX - touchStartX;
-    const dy = t.clientY - touchStartY;
-    const threshold = 22;
-
-    if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
-      if (Math.abs(dx) > Math.abs(dy)) {
-        game.queueDirection(dx > 0 ? 'RIGHT' : 'LEFT');
-      } else {
-        game.queueDirection(dy > 0 ? 'DOWN' : 'UP');
-      }
-      touchStartX = t.clientX;
-      touchStartY = t.clientY;
-    }
-  }, { passive: true });
-
-  // Mobile D-Pad Buttons
-  document.querySelectorAll('.dpad-btn').forEach((btn) => {
-    const dir = btn.dataset.dir;
-    const trigger = (e) => {
-      e.preventDefault();
-      game.queueDirection(dir);
-    };
-    btn.addEventListener('touchstart', trigger, { passive: false });
-    btn.addEventListener('mousedown', trigger);
-  });
-
-  // Responsive Resize
-  let resizeTimer = null;
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => game.resize(), 80);
-  });
-
-  // Initial Sync
-  leaderboard.onPlayer(showPlayer);
-  leaderboard.mountBoard(document.getElementById('board'));
-  syncDifficultyUI();
-  syncAudioUI();
-})();
+  showSound();
+  picture.show(game, eachFrame);
+  $('btn-start-game').disabled = false;
+}
